@@ -16,6 +16,7 @@ Changed on 2026-12-06:
 - Switching prefecture quickly no longer shows stale results.
 - Risk tiers are ranked across the whole prefecture, so they don't change when filtering by area. Rank 1 is always "safe zone".
 - Area filter labels drop the prefecture prefix (`大阪市北区`, not `大阪府大阪市北区`).
+- Page titles and OG text use the uncensored site name again.
 - Mobile: sort tabs fit down to 320px, dropdowns use 16px text (no iOS zoom), larger Maps tap target.
 
 ## Google Cloud
@@ -27,8 +28,7 @@ Changed on 2026-12-06:
 
 ## Outstanding
 
-1. **Switch to the new API key.** Copy the key from the `jfmsu-516904` Credentials page into `GOOGLE_MAPS_API_KEY` in `.env.local` and in Vercel (Production), then redeploy. Until then the site runs on the old key, which the 200/day quota does not cover.
-2. **Delete the old key** once the live site works on the new one.
+1. **Delete the old API key.** The site now uses the key from `jfmsu-516904` locally and on Vercel (Production and Development). The previous key lives in another Google Cloud project and is no longer needed.
 
 ## Known limitations
 
