@@ -11,11 +11,12 @@ A Next.js 16 site that ranks QB House barbershops per Japanese prefecture using 
 Changed on 2026-12-06:
 
 - Footer link points to https://x.com/osaka_87.
-- `/api/locations` caches each prefecture's results for 24 hours (`unstable_cache`, `CACHE_SECONDS` in `app/api/locations/route.ts`), so at most 47 paid Places calls a day. Failures are not cached.
+- `/api/locations` caches each prefecture's results for 24 hours (`unstable_cache`, `CACHE_SECONDS` in `app/api/locations/route.ts`), so at most 94 paid Places calls a day (two per prefecture). Failures are not cached.
 - `/api/locations` only accepts the prefecture queries in `lib/prefectures.ts` (400 otherwise), no longer returns Google's error text, and returns an empty list for zero results instead of demo data.
 - Switching prefecture quickly no longer shows stale results.
 - Risk tiers are ranked across the whole prefecture, so they don't change when filtering by area. Rank 1 is always "safe zone".
 - Area filter labels drop the prefecture prefix (`大阪市北区`, not `大阪府大阪市北区`).
+- Each card shows the newest Google review of 2 stars or fewer, when one exists among the five reviews Google returns per shop. Reviews come from a second, English-language Places call so Google translates them; shop names and addresses stay Japanese. Reviewer name and link are shown as Google requires.
 - Page titles and OG text use the uncensored site name again.
 - Mobile: sort tabs fit down to 320px, dropdowns use 16px text (no iOS zoom), larger Maps tap target.
 

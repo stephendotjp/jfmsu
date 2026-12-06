@@ -1,30 +1,76 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 import { MOCK_LOCATIONS } from '@/lib/mock';
-import type { Location } from '@/lib/types';
+import type { BadReview, Location } from '@/lib/types';
 import { PREFECTURES } from '@/lib/prefectures';
 
 const PLACES_URL = 'https://places.googleapis.com/v1/places:searchText';
 const CACHE_SECONDS = 60 * 60 * 24;
 
-// Throws on failure so that errors are never cached — only successful results are.
-async function fetchPlaces(city: string): Promise<Location[]> {
+async function searchPlaces(city: string, languageCode: string, fieldMask: string): Promise<Record<string, unknown>[]> {
   const res = await fetch(PLACES_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': process.env.GOOGLE_MAPS_API_KEY!,
-      'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.id,places.location',
+      'X-Goog-FieldMask': fieldMask,
     },
-    body: JSON.stringify({ textQuery: `QB House ${city}`, languageCode: 'ja', maxResultCount: 20 }),
+    body: JSON.stringify({ textQuery: `QB House ${city}`, languageCode, maxResultCount: 20 }),
   });
 
   if (!res.ok) {
     throw new Error(`Places API error: ${res.status} ${await res.text()}`);
   }
 
-  const data = await res.json();
-  return (data.places ?? [])
+  return (await res.json()).places ?? [];
+}
+
+interface GoogleReview {
+  rating?: number;
+  text?: { text?: string };
+  publishTime?: string;
+  relativePublishTimeDescription?: string;
+  authorAttribution?: { displayName?: string; uri?: string };
+}
+
+// Google returns up to 5 "most relevant" reviews per place. Pick the newest one with 2 stars or fewer.
+function pickBadReview(reviews: GoogleReview[]): BadReview | undefined {
+  const worst = reviews
+    .filter((r) => typeof r.rating === 'number' && r.rating <= 2 && r.text?.text)
+    .sort((a, b) => (b.publishTime ?? '').localeCompare(a.publishTime ?? ''))[0];
+  if (!worst) return undefined;
+  return {
+    text: worst.text!.text!,
+    rating: worst.rating!,
+    author: worst.authorAttribution?.displayName ?? 'Google user',
+    authorUrl: worst.authorAttribution?.uri ?? '',
+    when: worst.relativePublishTimeDescription ?? '',
+  };
+}
+
+// Reviews are fetched in a second, English-language call so Google translates them,
+// while names and addresses stay Japanese. A failure here only costs the reviews.
+async function fetchBadReviews(city: string): Promise<Map<string, BadReview>> {
+  const byPlace = new Map<string, BadReview>();
+  try {
+    for (const p of await searchPlaces(city, 'en', 'places.id,places.reviews')) {
+      const review = pickBadReview((p.reviews as GoogleReview[]) ?? []);
+      if (review) byPlace.set(p.id as string, review);
+    }
+  } catch (err) {
+    console.error('Reviews fetch failed:', err);
+  }
+  return byPlace;
+}
+
+// Throws on failure so that errors are never cached — only successful results are.
+async function fetchPlaces(city: string): Promise<Location[]> {
+  const [places, badReviews] = await Promise.all([
+    searchPlaces(city, 'ja', 'places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.id,places.location'),
+    fetchBadReviews(city),
+  ]);
+
+  return places
     .filter((p: Record<string, unknown>) => typeof p.rating === 'number')
     .map((p: Record<string, unknown>) => ({
       name: (p.displayName as { text?: string })?.text ?? 'QB House',
@@ -34,12 +80,13 @@ async function fetchPlaces(city: string): Promise<Location[]> {
       placeId: (p.id as string) ?? '',
       lat: (p.location as { latitude?: number })?.latitude ?? 0,
       lng: (p.location as { longitude?: number })?.longitude ?? 0,
+      badReview: badReviews.get(p.id as string),
     }));
 }
 
 // One cache entry per prefecture, refreshed at most once a day — so at most
-// 47 paid Places calls per day no matter how much traffic the site gets.
-const getCachedPlaces = unstable_cache(fetchPlaces, ['qb-house-places'], { revalidate: CACHE_SECONDS });
+// 94 paid Places calls per day (2 per prefecture) no matter how much traffic the site gets.
+const getCachedPlaces = unstable_cache(fetchPlaces, ['qb-house-places-v2'], { revalidate: CACHE_SECONDS });
 
 export async function GET(req: NextRequest) {
   const city = req.nextUrl.searchParams.get('city') ?? 'Osaka';

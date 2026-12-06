@@ -86,6 +86,32 @@ export function LocationCard({ location, rank, tier, score }: Props) {
           <div className="mt-2">
             <RatingBar score={score} />
           </div>
+
+          {/* Latest bad Google review, when there is one */}
+          {location.badReview && (
+            <figure className="mt-3 rounded-lg bg-[#fdf3f4] border border-[#f6d5d9] px-3 py-2.5">
+              <blockquote className="text-xs text-gray-700 leading-relaxed line-clamp-6 break-words">
+                “{location.badReview.text}”
+              </blockquote>
+              <figcaption className="mt-1.5 text-[11px] text-gray-400 flex flex-wrap gap-x-1.5">
+                <span className="text-[#d0021b]">{starsFor(location.badReview.rating)}</span>
+                {location.badReview.authorUrl ? (
+                  <a
+                    href={location.badReview.authorUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    {location.badReview.author}
+                  </a>
+                ) : (
+                  <span>{location.badReview.author}</span>
+                )}
+                {location.badReview.when && <span>· {location.badReview.when}</span>}
+                <span>· Google review</span>
+              </figcaption>
+            </figure>
+          )}
         </div>
       </div>
     </div>
