@@ -30,10 +30,13 @@ export default function Home() {
 
   useEffect(() => {
     const handleScroll = () => {
+      // Fade in from the moment the first card below "safe zone" scrolls into view
+      const firstRisky = document.querySelector('[data-tier]:not([data-tier="safe zone"])');
+      if (!firstRisky) return setBgOpacity(0);
       const scrollY = window.scrollY;
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const start = maxScroll * 0.2;
-      const end = maxScroll * 0.8;
+      const start = Math.max(0, firstRisky.getBoundingClientRect().top + scrollY - window.innerHeight);
+      const end = Math.max(start + 1, maxScroll * 0.8);
       setBgOpacity(Math.max(0, Math.min(1, (scrollY - start) / (end - start))));
     };
     window.addEventListener('scroll', handleScroll, { passive: true });

@@ -32,6 +32,7 @@ export function LocationCard({ location, rank, tier, score }: Props) {
 
   return (
     <div
+      data-tier={tier}
       className="bg-white rounded-xl border border-gray-200 p-4 transition-shadow hover:shadow-md"
       style={isTop ? { borderLeft: '3px solid #00004b' } : {}}
     >
