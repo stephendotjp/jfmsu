@@ -112,7 +112,7 @@ export default function Home() {
           type="button"
           onClick={() => setFaceDismissed(true)}
           aria-label="Hide image"
-          className="fixed bottom-0 right-3 lg:right-6 select-none cursor-pointer"
+          className="fixed bottom-0 left-3 md:left-auto md:right-3 lg:right-6 select-none cursor-pointer"
           style={{
             opacity: bgOpacity,
             zIndex: 20,
