@@ -121,6 +121,13 @@ export default function Home() {
                 QB
               </div>
               <span className="tracking-[0.3em] text-white/80 font-semibold text-sm uppercase">House</span>
+              {/* Meme face — phones only; desktop gets the scroll-driven one */}
+              <img
+                src="/jfmsu.png"
+                alt=""
+                aria-hidden="true"
+                className="md:hidden ml-auto w-14 h-14 object-cover object-top rounded select-none"
+              />
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight lowercase">
               just fuck my shit up
