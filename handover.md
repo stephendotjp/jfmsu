@@ -16,9 +16,10 @@ Changed on 2026-12-06:
 - Switching prefecture quickly no longer shows stale results.
 - Risk tiers are ranked across the whole prefecture, so they don't change when filtering by area. Rank 1 is always "safe zone".
 - Area filter labels drop the prefecture prefix (`大阪市北区`, not `大阪府大阪市北区`).
-- Each card shows the newest Google review of 2 stars or fewer, when one exists among the five reviews Google returns per shop. Reviews come from a second, English-language Places call so Google translates them; shop names and addresses stay Japanese. Reviewer name and link are shown as Google requires.
-- The scroll-driven meme image (desktop only) starts fading in when the first card below "safe zone" scrolls into view, reaching full opacity at 80% of the page.
-- On phones the meme face sits in the header, top right, always visible (the scroll-driven one stays desktop only).
+- Each card shows the newest Google review of 2 stars or fewer, when one exists among the five reviews Google returns per shop. Reviews come from a second, English-language Places call so Google translates them; shop names and addresses stay Japanese. Google does not translate every review, so an English one is preferred and an untranslated one is shown only when there is no English bad review. Reviewer name and link are shown as Google requires.
+- The meme image starts fading in when the first card below "safe zone" scrolls into view, reaching full opacity at 80% of the page.
+- The meme face is shown bottom right on all screen sizes (80px on phones and tablets, 150px from 1024px wide) and disappears when clicked or tapped, until the page is reloaded.
+- The bar on each card is one solid colour matching the risk pill; its length shows where the shop sits between the worst (short) and best (full) score in the prefecture.
 - Page titles and OG text use the uncensored site name again.
 - Mobile: sort tabs fit down to 320px, dropdowns use 16px text (no iOS zoom), larger Maps tap target.
 

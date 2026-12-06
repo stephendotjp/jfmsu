@@ -27,6 +27,7 @@ export default function Home() {
   const [sortMode, setSortMode] = useState<SortMode>('top');
   const [areaFilter, setAreaFilter] = useState('All');
   const [bgOpacity, setBgOpacity] = useState(0);
+  const [faceDismissed, setFaceDismissed] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -88,6 +89,12 @@ export default function Home() {
     return new Map(sorted.map((l, i) => [l.placeId, i + 1]));
   }, [locations, cityMean]);
 
+  // Best and worst score in the prefecture — the card bars are drawn relative to these
+  const scoreRange = useMemo(() => {
+    const scores = locations.map((l) => jfmsuScore(l.rating, l.reviewCount, cityMean));
+    return { min: Math.min(...scores), max: Math.max(...scores) };
+  }, [locations, cityMean]);
+
   // Displayed list — re-ordered by the active sort tab
   const displayed = useMemo(() => {
     return [...filtered].sort((a, b) => {
@@ -99,18 +106,28 @@ export default function Home() {
 
   return (
     <>
-      {/* Scroll-driven avatar — desktop only, sits in the taskbar area */}
-      <div
-        className="hidden md:block fixed bottom-0 right-6 pointer-events-none select-none"
-        style={{ opacity: bgOpacity, zIndex: 5, transition: 'opacity 200ms linear' }}
-        aria-hidden="true"
-      >
-        <img
-          src="/jfmsu.png"
-          alt=""
-          className="w-[150px] h-[150px] object-cover object-top rounded-t-xl"
-        />
-      </div>
+      {/* Scroll-driven avatar — fades in at the bottom right; click or tap to dismiss */}
+      {!faceDismissed && (
+        <button
+          type="button"
+          onClick={() => setFaceDismissed(true)}
+          aria-label="Hide image"
+          className="fixed bottom-0 right-3 lg:right-6 select-none cursor-pointer"
+          style={{
+            opacity: bgOpacity,
+            zIndex: 20,
+            transition: 'opacity 200ms linear',
+            // Don't swallow taps on the cards underneath while it is still invisible
+            pointerEvents: bgOpacity > 0.15 ? 'auto' : 'none',
+          }}
+        >
+          <img
+            src="/jfmsu.png"
+            alt=""
+            className="block w-20 h-20 lg:w-[150px] lg:h-[150px] object-cover object-top rounded-t-xl"
+          />
+        </button>
+      )}
 
       <div className="flex flex-col min-h-screen relative" style={{ zIndex: 10 }}>
         {/* Header */}
@@ -121,13 +138,6 @@ export default function Home() {
                 QB
               </div>
               <span className="tracking-[0.3em] text-white/80 font-semibold text-sm uppercase">House</span>
-              {/* Meme face — phones only; desktop gets the scroll-driven one */}
-              <img
-                src="/jfmsu.png"
-                alt=""
-                aria-hidden="true"
-                className="md:hidden ml-auto w-14 h-14 object-cover object-top rounded select-none"
-              />
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight lowercase">
               just fuck my shit up
@@ -229,7 +239,7 @@ export default function Home() {
                     location={loc}
                     rank={i + 1}
                     tier={tier}
-                    score={score}
+                    barFill={scoreRange.max > scoreRange.min ? (score - scoreRange.min) / (scoreRange.max - scoreRange.min) : 1}
                   />
                 );
               })}

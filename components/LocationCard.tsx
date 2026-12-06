@@ -22,10 +22,10 @@ interface Props {
   location: Location;
   rank: number;
   tier: RiskTier;
-  score: number;
+  barFill: number; // 0 = worst in the prefecture, 1 = best
 }
 
-export function LocationCard({ location, rank, tier, score }: Props) {
+export function LocationCard({ location, rank, tier, barFill }: Props) {
   const isTop = rank === 1;
   const conf = confidenceTier(location.reviewCount);
   const confDisplay = CONFIDENCE_DISPLAY[conf];
@@ -83,9 +83,9 @@ export function LocationCard({ location, rank, tier, score }: Props) {
             </a>
           </div>
 
-          {/* Bar driven by jfmsuScore */}
+          {/* How this shop compares with the rest of the prefecture */}
           <div className="mt-2">
-            <RatingBar score={score} />
+            <RatingBar fill={barFill} tier={tier} />
           </div>
 
           {/* Latest bad Google review, when there is one */}

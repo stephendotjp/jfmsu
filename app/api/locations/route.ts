@@ -27,17 +27,23 @@ async function searchPlaces(city: string, languageCode: string, fieldMask: strin
 
 interface GoogleReview {
   rating?: number;
-  text?: { text?: string };
+  text?: { text?: string; languageCode?: string };
   publishTime?: string;
   relativePublishTimeDescription?: string;
   authorAttribution?: { displayName?: string; uri?: string };
 }
 
-// Google returns up to 5 "most relevant" reviews per place. Pick the newest one with 2 stars or fewer.
+// Google returns up to 5 "most relevant" reviews per place. Pick the newest one with 2 stars or fewer,
+// preferring ones Google managed to translate into English (it doesn't translate every review).
+const isEnglish = (r: GoogleReview) => r.text?.languageCode?.startsWith('en') ?? false;
+
 function pickBadReview(reviews: GoogleReview[]): BadReview | undefined {
   const worst = reviews
     .filter((r) => typeof r.rating === 'number' && r.rating <= 2 && r.text?.text)
-    .sort((a, b) => (b.publishTime ?? '').localeCompare(a.publishTime ?? ''))[0];
+    .sort((a, b) =>
+      Number(isEnglish(b)) - Number(isEnglish(a)) ||
+      (b.publishTime ?? '').localeCompare(a.publishTime ?? '')
+    )[0];
   if (!worst) return undefined;
   return {
     text: worst.text!.text!,
@@ -86,7 +92,7 @@ async function fetchPlaces(city: string): Promise<Location[]> {
 
 // One cache entry per prefecture, refreshed at most once a day — so at most
 // 94 paid Places calls per day (2 per prefecture) no matter how much traffic the site gets.
-const getCachedPlaces = unstable_cache(fetchPlaces, ['qb-house-places-v2'], { revalidate: CACHE_SECONDS });
+const getCachedPlaces = unstable_cache(fetchPlaces, ['qb-house-places-v3'], { revalidate: CACHE_SECONDS });
 
 export async function GET(req: NextRequest) {
   const city = req.nextUrl.searchParams.get('city') ?? 'Osaka';
