@@ -71,7 +71,7 @@ export function LocationCard({ location, rank, tier, score }: Props) {
               href={mapsUrl(location)}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-auto flex items-center gap-1 text-[#00004b] hover:underline shrink-0"
+              className="ml-auto flex items-center gap-1 text-[#00004b] hover:underline shrink-0 py-2 -my-2 pl-2"
             >
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>

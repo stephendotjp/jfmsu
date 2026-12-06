@@ -12,9 +12,10 @@ const DEFAULT = PREFECTURES.find(p => p.en === 'Osaka')!;
 
 function parseArea(address: string): string {
   const wardMatch = address.match(/(\S+区)/);
-  if (wardMatch) return wardMatch[1];
-  const cityMatch = address.match(/(\S+市)/);
-  return cityMatch ? cityMatch[1] : 'Other';
+  const cityMatch = wardMatch ?? address.match(/(\S+市)/);
+  if (!cityMatch) return 'Other';
+  // Drop the leading prefecture (e.g. 大阪府大阪市北区 → 大阪市北区)
+  return cityMatch[1].replace(/^(東京都|北海道|京都府|大阪府|.{2,3}県)/, '') || cityMatch[1];
 }
 
 export default function Home() {
@@ -40,17 +41,22 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    setLoading(true);
-    setError(false);
-    setAreaFilter('All');
+    let cancelled = false;
     fetch(`/api/locations?city=${encodeURIComponent(prefecture.query)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((data: { locations: Location[]; source: string }) => {
+        if (cancelled) return;
         setLocations(data.locations);
         setIsMock(data.source === 'mock');
+        setLoading(false);
       })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (cancelled) return;
+        setError(true);
+        setLoading(false);
+      });
+    // Ignore a slow response for a prefecture the user has already switched away from
+    return () => { cancelled = true; };
   }, [prefecture]);
 
   // Mean raw rating across all returned locations — used for Bayesian shrinkage
@@ -70,14 +76,14 @@ export default function Home() {
     [locations, areaFilter]
   );
 
-  // Quality rank map — always sorted best→worst by jfmsuScore so tiers don't
-  // flip when the user switches to a different sort mode
+  // Quality rank map — always sorted best→worst by jfmsuScore across the whole
+  // prefecture so tiers don't flip when the user changes sort mode or area filter
   const qualityRankMap = useMemo(() => {
-    const sorted = [...filtered].sort(
+    const sorted = [...locations].sort(
       (a, b) => jfmsuScore(b.rating, b.reviewCount, cityMean) - jfmsuScore(a.rating, a.reviewCount, cityMean)
     );
     return new Map(sorted.map((l, i) => [l.placeId, i + 1]));
-  }, [filtered, cityMean]);
+  }, [locations, cityMean]);
 
   // Displayed list — re-ordered by the active sort tab
   const displayed = useMemo(() => {
@@ -134,8 +140,11 @@ export default function Home() {
                 onChange={(e) => {
                   const p = PREFECTURES.find((p) => p.en === e.target.value)!;
                   setPrefecture(p);
+                  setLoading(true);
+                  setError(false);
+                  setAreaFilter('All');
                 }}
-                className="w-full appearance-none bg-white text-[#00004b] font-semibold text-sm rounded-lg px-4 py-2.5 pr-10 border-0 focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer"
+                className="w-full appearance-none bg-white text-[#00004b] font-semibold text-base sm:text-sm rounded-lg px-4 py-2.5 pr-10 border-0 focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer"
               >
                 {PREFECTURES.map((p) => (
                   <option key={p.en} value={p.en}>{p.en}</option>
@@ -154,13 +163,13 @@ export default function Home() {
         <main className="flex-1 px-4 py-6 max-w-2xl mx-auto w-full">
           {!loading && !error && locations.length > 0 && (
             <div className="flex flex-col sm:flex-row gap-3 mb-5 items-start sm:items-center justify-between">
-              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center w-full sm:w-auto">
                 <SortTabs active={sortMode} onChange={setSortMode} />
                 {areas.length > 2 && (
                   <select
                     value={areaFilter}
                     onChange={(e) => setAreaFilter(e.target.value)}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#00004b]"
+                    className="w-full sm:w-auto bg-white border border-gray-200 rounded-lg px-3 py-2 sm:py-1.5 text-base sm:text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#00004b]"
                   >
                     {areas.map((a) => (
                       <option key={a} value={a}>{a}</option>
@@ -202,7 +211,7 @@ export default function Home() {
             <div className="space-y-3">
               {displayed.map((loc, i) => {
                 const qualityRank = qualityRankMap.get(loc.placeId) ?? i + 1;
-                const tier = relativeTier(qualityRank, displayed.length);
+                const tier = relativeTier(qualityRank, locations.length);
                 const score = jfmsuScore(loc.rating, loc.reviewCount, cityMean);
                 return (
                   <LocationCard
@@ -222,12 +231,12 @@ export default function Home() {
         <footer className="text-center text-xs text-gray-400 py-6 border-t border-gray-200 bg-white">
           ¥1,400 per regret · not affiliated with QB House ·{' '}
           <a
-            href="https://x.com/stephendotjp"
+            href="https://x.com/osaka_87"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-gray-600 underline underline-offset-2"
           >
-            @stephendotjp
+            @osaka_87
           </a>
         </footer>
       </div>

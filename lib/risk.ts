@@ -22,6 +22,7 @@ export function confidenceTier(reviewCount: number): ConfidenceTier {
 
 // rank is 1-indexed position in quality-sorted (best → worst) order
 export function relativeTier(rank: number, total: number): RiskTier {
+  if (rank === 1) return 'safe zone'; // the best shop is never "rip", even in tiny result sets
   const pct = rank / total;
   if (pct <= 0.20) return 'safe zone';
   if (pct <= 0.45) return 'spicy';
